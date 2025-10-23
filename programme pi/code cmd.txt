@@ -1,0 +1,2 @@
+cd "C:\Users\jp\Documents\programme pi\gpr_pyqt5
+py -3 main.py

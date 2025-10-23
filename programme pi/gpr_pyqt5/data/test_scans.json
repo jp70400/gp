@@ -1,0 +1,111 @@
+{
+  "scans": [
+    {
+      "id": 5,
+      "type": "C-scan",
+      "mode": "3D",
+      "timestamp": "2025-10-19T13:10:55",
+      "frequence_mhz": 1100,
+      "puissance_dbm": 8,
+      "profondeur_max_cm": 50,
+      "surface_x_m": 5,
+      "surface_y_m": 4,
+      "pas_xy_cm": 10,
+      "temperature_c": 22.8,
+      "humidite_pct": 47,
+      "duree_secondes": 180,
+      "cavites_detectees": [
+        {
+          "position_x_m": 1.5,
+          "position_y_m": 2.0,
+          "profondeur_cm": 25,
+          "volume_m3": 0.8,
+          "amplitude_db": -40
+        },
+        {
+          "position_x_m": 3.2,
+          "position_y_m": 1.5,
+          "profondeur_cm": 40,
+          "volume_m3": 0.3,
+          "amplitude_db": -48
+        },
+        {
+          "position_x_m": 4.0,
+          "position_y_m": 3.0,
+          "profondeur_cm": 15,
+          "volume_m3": 1.2,
+          "amplitude_db": -35
+        }
+      ],
+      "notes": "Cartographie 3D complète - zone prioritaire"
+    },
+    {
+      "id": 4,
+      "type": "B-scan",
+      "mode": "2D",
+      "timestamp": "2025-10-18T16:20:05",
+      "frequence_mhz": 1500,
+      "puissance_dbm": 6,
+      "profondeur_max_cm": 30,
+      "distance_m": 2.0,
+      "pas_cm": 1.5,
+      "temperature_c": 22.3,
+      "humidite_pct": 50,
+      "duree_secondes": 30,
+      "cavites_detectees": [
+        {
+          "position_m": 0.8,
+          "profondeur_cm": 22,
+          "longueur_cm": 18,
+          "amplitude_db": -32
+        }
+      ],
+      "notes": "Zone test - sol argileux"
+    },
+    {
+      "id": 2,
+      "type": "A-scan",
+      "mode": "Détecteur",
+      "timestamp": "2025-10-16T09:15:42",
+      "frequence_mhz": 1200,
+      "puissance_dbm": 10,
+      "profondeur_max_cm": 30,
+      "temperature_c": 21.8,
+      "humidite_pct": 52,
+      "duree_secondes": 1.2,
+      "cavites_detectees": [
+        {
+          "profondeur_cm": 12,
+          "amplitude_db": -28,
+          "largeur_estimee_cm": 12
+        }
+      ],
+      "notes": "Zone B - cavité importante détectée"
+    },
+    {
+      "id": 1,
+      "type": "A-scan",
+      "mode": "Statique",
+      "timestamp": "2025-10-15T14:23:10",
+      "frequence_mhz": 900,
+      "puissance_dbm": 8,
+      "profondeur_max_cm": 50,
+      "temperature_c": 22.5,
+      "humidite_pct": 45,
+      "duree_secondes": 0.5,
+      "cavites_detectees": [
+        {
+          "profondeur_cm": 15,
+          "amplitude_db": -35,
+          "largeur_estimee_cm": 5
+        },
+        {
+          "profondeur_cm": 32,
+          "amplitude_db": -42,
+          "largeur_estimee_cm": 8
+        }
+      ],
+      "notes": "Test mine nord - galerie A"
+    }
+  ]
+}

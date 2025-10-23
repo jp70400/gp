@@ -1,0 +1,263 @@
+ LISTE DES COMPOSANTS PHYSIQUES DU PROJET
+🔴 COMPOSANTS PRINCIPAUX (OBLIGATOIRES)
+1. Ordinateur embarqué
+
+Raspberry Pi 5 (16GB RAM recommandé)
+Carte Micro SD (32GB min) → OS
+SSD NVMe M.2 (256GB+) → Stockage programme et données
+avec module Geekworm X1001 PCIe to M.2 
+ et hat convertisseur 5v pour pi5
+
+2. Modules radio (SDR)
+
+2× HackRF One (émetteur TX + récepteur RX)
+Module OCXO 10 MHz (référence horloge ultra-stable)indépendant sans connection gpio
+Câbles USB pour connexion Raspberry Pi ↔ HackRF
+
+3. Chaîne RF - ÉMISSION (TX)
+
+Atténuateur 2 dB (protection sortie HackRF)
+Antenne émission (+12 dBi gain)
+
+4. Chaîne RF - RÉCEPTION (RX)
+
+Limiteur +10 dBm (protection entrée)
+Atténuateur 15 dB (avant LNA)
+LNA (Low Noise Amplifier) - Gain 30 dB, NF 3 dB
+Atténuateur 50 dB (avant HackRF RX) ✅ CONFIRMÉ
+Antenne réception (+12 dBi gain)
+
+5. Alimentation
+
+Batterie LiPo 12V (ou équivalent)
+Convertisseur DC-DC pour alimenter les composants
+
+6. Affichage & Interface
+
+Écran tactile 7 pouces (840×480 pixels) ✅ CONFIRMÉ
+Connexion DSI au Raspberry Pi
+
+
+🟡 COMPOSANTS OPTIONNELS (AMÉLIORATIONS)
+7. Capteurs environnement
+
+un BMP580 
+2 module de capteur de température DS18B20
+Connexion I2C au Raspberry Pi
+"reste à déterminer gpio à attribuer pour ces3 modules)
+8. Indicateurs visuels
+
+6× LED (GPIO) :
+
+
+# LED HackRF 1 (Émission)
+LED_HACKRF1_VERTE = 5   # GPIO 5 (Pin 29)
+LED_HACKRF1_BLEUE = 6   # GPIO 6 (Pin 31)
+LED_HACKRF1_ROUGE = 13  # GPIO 13 (Pin 33)
+
+# LED HackRF 2 (Réception)
+LED_HACKRF2_VERTE = 19  # GPIO 19 (Pin 35)
+LED_HACKRF2_BLEUE = 26  # GPIO 26 (Pin 37)
+LED_HACKRF2_ROUGE = 21  # GPIO 21 (Pin 40)
+
+
+9. Tracking position (pour B-scan/C-scan)
+
+Roulette codeuse LPD3806 (mesure distance parcourue)
+Connexion GPIO # Encodeur rotatif roulette
+GPIO_ENCODEUR_A = 17  # GPIO 17 (Pin 11)
+GPIO_ENCODEUR_B = 27  # GPIO 27 (Pin 13)
+
+10. Boutons physiques (optionnel)
+
+Bouton START (GPIO 7)
+Bouton STOP (GPIO 8)
+
+
+🔧 ACCESSOIRES
+
+Boîtier de protection (pour usage souterrain)
+Câbles d'interconnexion (SMA, coaxiaux)
+Support antennes (montage rigide)
+Poignée de transport
+
+
+🎯 RÉCAP : CE QUE DOIT FAIRE LE PROGRAMME
+
+A. INTERFACE UTILISATEUR (GUI)
+1. Écran principal
+✅ Design holographique sci-fi (néon cyan/magenta, grilles)
+✅ Boutons SCAN/STOP bien visibles en haut
+✅ Zone de visualisation MAXIMALE (graphiques 2D/3D)
+✅ Footer avec résultats écrits en bas
+✅ Status temps réel (température, batterie, stats)
+2. Fenêtre OPTIONS (⚙️)
+Doit permettre de configurer :
+
+📡 Fréquence : 433 MHz ou 868 MHz compatible pour tous les mode de scan. sélectionner la fréquence avant démarrage scan.
+📊 Mode scan : A-scan / B-scan / C-scan
+🪨 Type roche : Silice / Granit / Calcaire / Argile / etc.
+🔊 Gains RX/TX : LNA, VGA, Ampli RF   marqué gain émission et gain réception pour l'émission le gain maximal est 14db afin de protèger le hack rf
+🔆 Luminosité écran : 10-100%
+🔊 Volume audio : 0-100%
+🗣️ Synthèse vocale : ON/OFF, choix voix
+
+👉 TOUTES ces options doivent être FONCTIONNELLES (modifier vraiment les valeurs utilisées par le système et pour tous les mods de scan)
+
+B. MODES DE SCAN
+1. A-scan (1D - point fixe)
+Fonctionnement :
+
+Antenne immobile
+1 mesure de profondeur
+Détecte cavités sur axe vertical
+
+Affichage :
+
+Graphique 1D (profondeur vs amplitude)
+Pics = cavités détectées
+Colormap : graphique classique
+
+2. B-scan (2D - ligne)
+Fonctionnement :
+
+Déplacement antenne en ligne droite,( utilisation du gpr en marchant de droite à gauche)
+Mesures répétées tous les X cm (ou X secondes)
+ Tracking position avec roulette LPD3806  
+Affichage :
+
+Image 2D temps réel (radargramme) (comme un vrai gpr commercial)
+Colormap 'hot' : rouge/jaune/noir ✅ IMPORTANT
+Axe X = position latérale (cm)
+Axe Y = profondeur (cm) calculée selon type de roche
+
+3. C-scan (3D - grille)
+Fonctionnement :
+
+Déplacement antenne en grille (plusieurs lignes B-scan avec le visuel 2d de chaque scan direct comme le scan b) (exemple: premier scan commence en haut à droite , je me déplace d'une certaine longueur sur la gauche (distance du scan mesuré avec roulette encodeur et enregistrée pour les scan suivant).j'appuie sur stop scan, ensuite je dois faire un second scan plus bas, de la hauteur choisis dans les options. je me positionne donc sous le premier scan, de la hauteur prédéterminée dans les options, plus je démarre un nouveau scan en cliquant sur scan suivant.je me déplace vers la gauche et quand la distance déterminée avec la roulette encodeur au premier scan est atteinte, le scan s'arrête et me propose le scan suivant (ainsi de suite jusqu'à faire le nombre de scan déterminé dans les option. une fois les scans terminées un bouton compilation apparait on click, et la versions 3d apparait
+3-5 lignes avec espacement configurable dans option
+
+
+Affichage résultat compilation 3d:
+
+Volume 3D interactif (matplotlib 3D)
+Sphères/ellipsoïdes pour chaque cavité
+Couleur selon profondeur (dégradé rouge)
+Clic sur sphère → Affiche détails (profondeur, taille, position)
+
+
+C. DÉTECTION DE CAVITÉS
+Algorithme
+
+Émission chirp (signal balayage fréquence)
+Réception écho (signal réfléchi)
+Traitement signal (corrélation, filtrage)
+Détection pics (seuil d'amplitude)
+Calcul profondeur d'après le type de roche choisis dans option : temps × vitesse onde / 2
+
+Informations extraites
+Pour chaque cavité détectée :
+
+📏 Profondeur (cm)
+📐 Taille estimée (cm)
+📊 Amplitude signal (qualité détection)
+📍 Position (pour B-scan/C-scan)
+
+
+D. GESTIONNAIRES & MODULES
+1. Acquisition (data_acquisition.py)
+
+Contrôle HackRF TX/RX
+Génération chirp
+Capture signal
+Moyennage (64 traces → +18 dB SNR)
+
+2. Audio (audio_manager.py)
+
+Bips détection cavité
+Synthèse vocale (annonces)
+Contrôle volume
+
+3. Capteurs (capteurs_manager.py)
+
+Lecture BMP580 (température, pression)
+Lecture batterie (niveau, charge)
+Alertes batterie faible/critique
+
+2 module de capteur de température DS18B20  ( 1 pour chaque hack rf)
+4. Logging (logging_manager.py)
+
+Enregistrement scans
+Historique détections
+Export CSV/rapports
+
+5. Visualisation (visualization.py)
+
+Affichage A-scan (1D)
+Affichage B-scan 2D (colormap 'hot')
+Affichage C-scan 3D (sphères interactives)
+
+6. Protection (protection_hackrf.py)
+
+Limite puissance émission (légal ISM)
+Protège saturation réception
+
+7. Tracking (roulette_lpd3806.py)
+
+Mesure distance parcourue
+Calibration diamètre roue
+
+
+E. SAUVEGARDES & EXPORTS
+Auto-save
+
+Sauvegarde automatique tous les 10 points
+Stockage sur NVMe M.2
+Max 10 sauvegardes (suppression auto anciennes)
+
+Export rapports
+
+PDF avec graphiques
+CSV données brutes
+Statistiques globales
+
+
+F. SÉCURITÉS & PROTECTIONS
+1. Puissance RF
+✅ Limite légale ISM : 10 mW (433 MHz), 25 mW (868 MHz)
+✅ Protection saturation RX (atténuateurs en cascade)
+✅ Limiteur +10 dBm avant LNA
+2. Batterie
+✅ Alertes vocales si < 20%
+✅ Arrêt sécurisé si < 10%
+3. Températures
+✅ Monitoring température 
+✅ Alertes si surchauffe
+
+G. MODES SPÉCIAUX
+A-scan détecteur continu
+
+Mode surveillance
+Affichage bargraphe temps réel ( fonctionne comme un detecteur de métaux, je me déplace et ça sonne si cavité fonctionne sans roulette) 
+Bip audio si détection
+
+Calibration système
+
+Test HackRF TX/RX
+Vérification gains
+Test OCXO stabilité
+Score global
+
+
+📋 RÉSUMÉ FONCTIONNEL
+L'utilisateur doit pouvoir :
+
+✅ Allumer le système → Interface sci-fi s'affiche
+✅ Cliquer ⚙️ OPTIONS → Choisir fréquence, roche, gains
+✅ Cliquer ▶️ SCAN → Lance acquisition selon mode choisi
+✅ Voir visualisation temps réel (2D avec colormap 'hot' ou 3D)
+✅ Entendre bips/voix si détection
+✅ Voir résultats écrits en bas (X cavités, Y cm profondeur)
+✅ Cliquer sur sphères 3D → Voir détails cavité
+✅ Exporter/sauvegarder scan
+✅ Consulter historique (📊)

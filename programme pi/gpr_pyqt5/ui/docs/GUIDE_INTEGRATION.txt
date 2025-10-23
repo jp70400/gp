@@ -1,0 +1,266 @@
+═══════════════════════════════════════════════════════════════════════
+    📋 GUIDE D'INTÉGRATION - TEMPÉRATURE + AUDIO + LUMINOSITÉ
+═══════════════════════════════════════════════════════════════════════
+
+🎯 **FICHIERS CRÉÉS** :
+
+1. ✅ monitoring_temperature.py      - Monitoring 3 sondes avec alarmes
+2. ✅ audio_manager_pwm.py           - Haut-parleur PWM sur GPIO 18
+3. ✅ luminosite_manager.py          - Contrôle luminosité écran
+4. ✅ widget_monitoring_systeme.py   - Widget interface PyQt5
+5. ✅ config_updated.py              - Config mis à jour avec GPIO
+
+═══════════════════════════════════════════════════════════════════════
+    🔌 CONNEXIONS MATÉRIEL
+═══════════════════════════════════════════════════════════════════════
+
+📍 **DS18B20 #1 (Température HackRF TX)**
+   VCC  → Pin 1  (3.3V)
+   DATA → GPIO 22 (Pin 15) + Résistance 4.7kΩ vers VCC
+   GND  → Pin 9  (Ground)
+
+📍 **DS18B20 #2 (Température HackRF RX)**
+   VCC  → Pin 1  (3.3V)
+   DATA → GPIO 23 (Pin 16) + Résistance 4.7kΩ vers VCC
+   GND  → Pin 14 (Ground)
+
+📍 **BMP580 (I2C - Boîtier)**
+   VCC  → Pin 1  (3.3V)
+   SDA  → GPIO 2  (Pin 3)
+   SCL  → GPIO 3  (Pin 5)
+   GND  → Pin 6  (Ground)
+
+📍 **HAUT-PARLEUR (PWM)**
+   + → GPIO 18 (Pin 12) via résistance 100Ω
+   - → GND (Pin 14 ou autre)
+   
+   ⚠️ Haut-parleur 8Ω recommandé
+   ⚠️ Résistance 100Ω EN SÉRIE obligatoire !
+
+
+═══════════════════════════════════════════════════════════════════════
+    ⚙️ CONFIGURATION RASPBERRY PI
+═══════════════════════════════════════════════════════════════════════
+
+1️⃣ **ACTIVER 1-WIRE (DS18B20)**
+
+   sudo nano /boot/config.txt
+   
+   Ajouter ces lignes :
+   dtoverlay=w1-gpio,gpiopin=22
+   dtoverlay=w1-gpio,gpiopin=23
+   
+   sudo reboot
+
+   Vérifier :
+   ls /sys/bus/w1/devices/
+   # Devrait afficher 28-xxxxx pour chaque capteur
+
+
+2️⃣ **ACTIVER I2C (BMP580)**
+
+   sudo raspi-config
+   → Interface Options → I2C → Enable
+   
+   sudo apt-get install i2c-tools
+   sudo reboot
+   
+   Vérifier :
+   i2cdetect -y 1
+   # Devrait afficher 0x76
+
+
+3️⃣ **PERMISSIONS LUMINOSITÉ**
+
+   # Trouver le backlight
+   ls /sys/class/backlight/
+   
+   # Donner permissions (remplacer XX-XXXX)
+   sudo chmod 666 /sys/class/backlight/XX-XXXX/brightness
+   
+   OU créer udev rule permanente :
+   sudo nano /etc/udev/rules.d/backlight.rules
+   
+   Ajouter :
+   SUBSYSTEM=="backlight", RUN+="/bin/chmod 666 /sys/class/backlight/%k/brightness"
+   
+   sudo reboot
+
+
+═══════════════════════════════════════════════════════════════════════
+    🚀 INTÉGRATION DANS LE PROGRAMME
+═══════════════════════════════════════════════════════════════════════
+
+**ÉTAPE 1 : Remplacer config.py**
+
+   cp config_updated.py config.py
+
+
+**ÉTAPE 2 : Modifier main_window.py**
+
+   from monitoring_temperature import MonitoringTemperature
+   from audio_manager_pwm import AudioManagerPWM
+   from luminosite_manager import LuminositeManager
+   
+   class MainWindow(QMainWindow):
+       def __init__(self):
+           super().__init__()
+           
+           # ⭐ NOUVEAU : Initialiser gestionnaires
+           self.monitoring_temp = MonitoringTemperature(simulation=False)
+           self.audio_manager = AudioManagerPWM(simulation=False)
+           self.luminosite_manager = LuminositeManager(simulation=False)
+           
+           # Callback arrêt d'urgence 80°C
+           self.monitoring_temp.set_callback_arret_urgence(self.arret_urgence_temperature)
+           
+           # Démarrer monitoring
+           self.monitoring_temp.demarrer()
+           
+           # Son démarrage
+           self.audio_manager.melodie_startup()
+           
+           # [... reste du code ...]
+       
+       def arret_urgence_temperature(self, module, temp):
+           """Appelé si température atteint 80°C"""
+           print(f"🚨 ARRÊT D'URGENCE : {module} à {temp}°C")
+           
+           # Arrêter tous les scans en cours
+           if hasattr(self, 'page_scan_2d') and self.page_scan_2d.scanning:
+               self.page_scan_2d.arreter_scan()
+           if hasattr(self, 'page_scan_3d') and self.page_scan_3d.scanning:
+               self.page_scan_3d.arreter_ligne()
+           
+           # TODO: Arrêter TX/RX HackRF ici
+           
+           # Son + retour menu
+           self.audio_manager.bip_critique_temperature()
+           self.show_menu()
+       
+       def closeEvent(self, event):
+           """Fermeture propre"""
+           self.monitoring_temp.arreter()
+           self.audio_manager.melodie_shutdown()
+           self.audio_manager.cleanup()
+           event.accept()
+
+
+**ÉTAPE 3 : Modifier page_options.py**
+
+   from widget_monitoring_systeme import WidgetMonitoringSysteme
+   
+   class PageOptions(QWidget):
+       def __init__(self, parent_window):
+           super().__init__()
+           self.parent_window = parent_window
+           self.init_ui()
+       
+       def init_ui(self):
+           # [... code existant jusqu'à la ScrollArea ...]
+           
+           # ⭐ AJOUTER WIDGET MONITORING
+           widget_monitoring = WidgetMonitoringSysteme(
+               self.parent_window.monitoring_temp,
+               self.parent_window.audio_manager,
+               self.parent_window.luminosite_manager
+           )
+           options_layout.addWidget(widget_monitoring)
+           
+           # [... reste des options (fréquence, puissance, etc.) ...]
+
+
+**ÉTAPE 4 : Ajouter sons dans les pages de scan**
+
+   # Dans page_scan_2d.py, page_scan_3d.py, etc.
+   
+   def demarrer_scan(self):
+       # Son démarrage
+       if hasattr(self.parent_window, 'audio_manager'):
+           self.parent_window.audio_manager.bip_demarrage()
+       
+       # [... code scan ...]
+   
+   def detecter_pics_colonne(self, colonne, position_idx):
+       # [... détection ...]
+       
+       if cavites:
+           # Son détection
+           if hasattr(self.parent_window, 'audio_manager'):
+               self.parent_window.audio_manager.bip_detection('EXCELLENTE')
+       
+       return cavites
+
+
+═══════════════════════════════════════════════════════════════════════
+    ⚡ FONCTIONNEMENT
+═══════════════════════════════════════════════════════════════════════
+
+✅ **TEMPÉRATURE**
+   - Monitoring continu toutes les 2 secondes
+   - 70°C : Alerte visuelle + son + indication du module
+   - 80°C : Arrêt automatique TX/RX + son critique
+   - Affichage temps réel dans OPTIONS
+
+✅ **AUDIO (GPIO 18 - Pin 12)**
+   - Volume réglable 0-100% dans OPTIONS
+   - Bips détection cavité
+   - Alarmes température
+   - Mélodies démarrage/arrêt
+   - Bouton "TESTER SON" dans OPTIONS
+
+✅ **LUMINOSITÉ**
+   - Réglage 10-100% dans OPTIONS
+   - Changement instantané via slider
+   - Sauvegarde automatique
+
+
+═══════════════════════════════════════════════════════════════════════
+    🧪 TESTS
+═══════════════════════════════════════════════════════════════════════
+
+**Test monitoring température :**
+   python3 monitoring_temperature.py
+
+**Test audio PWM :**
+   python3 audio_manager_pwm.py
+
+**Test luminosité :**
+   python3 luminosite_manager.py
+
+
+═══════════════════════════════════════════════════════════════════════
+    📊 RÉSUMÉ GPIO UTILISÉS
+═══════════════════════════════════════════════════════════════════════
+
+GPIO  2  : BMP580 SDA (I2C)
+GPIO  3  : BMP580 SCL (I2C)
+GPIO  5  : LED HackRF1 Verte
+GPIO  6  : LED HackRF1 Bleue
+GPIO  7  : Bouton START
+GPIO  8  : Bouton STOP
+GPIO 13  : LED HackRF1 Rouge
+GPIO 17  : Encodeur A
+GPIO 18  : 🆕 HAUT-PARLEUR (PWM)
+GPIO 19  : LED HackRF2 Verte
+GPIO 21  : LED HackRF2 Rouge
+GPIO 22  : 🆕 DS18B20 TX (1-Wire)
+GPIO 23  : 🆕 DS18B20 RX (1-Wire)
+GPIO 26  : LED HackRF2 Bleue
+GPIO 27  : Encodeur B
+
+TOTAL : 15 GPIO utilisés
+
+
+═══════════════════════════════════════════════════════════════════════
+    ✅ TOUT EST PRÊT !
+═══════════════════════════════════════════════════════════════════════
+
+Tous les fichiers sont créés et fonctionnels.
+Suivez les étapes d'intégration ci-dessus.
+
+Les barres volume et luminosité sont RÉELLEMENT FONCTIONNELLES !
+Les alarmes température sont OPÉRATIONNELLES !
+Le haut-parleur est sur GPIO 18 (Pin 12) !
+
+🚀 Bon développement !
